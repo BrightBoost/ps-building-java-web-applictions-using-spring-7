@@ -1,9 +1,14 @@
 package com.pluralsight.conferenceplanner.service;
 
+import com.pluralsight.conferenceplanner.api.SessionCreateRequest;
+import com.pluralsight.conferenceplanner.api.SessionResponse;
+import com.pluralsight.conferenceplanner.api.SessionUpdateRequest;
 import com.pluralsight.conferenceplanner.data.SessionEntity;
 import com.pluralsight.conferenceplanner.data.SessionRepository;
+import org.apache.coyote.BadRequestException;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -16,7 +21,7 @@ public class SessionService {
         this.sessionRepository = sessionRepository;
     }
 
-    public List<SessionEntity> getAll(Optional<String> track, Optional<String> speaker) {
+    public List<SessionResponse> getAll(Optional<String> track, Optional<String> speaker) {
         List<SessionEntity> sessions;
 
         if (track.isPresent() && speaker.isPresent()) {
@@ -31,12 +36,75 @@ public class SessionService {
             sessions = sessionRepository.findAll();
         }
 
-        return sessions;
+        return sessions.stream()
+                .map(this::mapToResponse)
+                .toList();
     }
 
-    public SessionEntity getById(Long id) {
+    public SessionResponse getById(Long id) {
         return sessionRepository
                 .findById(id)
+                .map(this::mapToResponse)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+    }
+
+    public SessionResponse addSession(SessionCreateRequest request) {
+        validateTimes(request.startTime(), request.endTime());
+        SessionEntity entity = new SessionEntity();
+        mapToEntity(request, entity);
+        SessionEntity saved = sessionRepository.save(entity);
+        return mapToResponse(saved);
+    }
+
+    public SessionResponse updateSession(Long id, SessionUpdateRequest request) {
+        validateTimes(request.startTime(), request.endTime());
+        SessionEntity entity = sessionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + id));
+        mapToEntity(request, entity);
+        SessionEntity saved = sessionRepository.save(entity);
+        return mapToResponse(saved);
+    }
+
+    public void deleteSession(Long id) {
+        if (!sessionRepository.existsById(id)) {
+            throw new IllegalArgumentException("Session not found with id: " + id);
+        }
+        sessionRepository.deleteById(id);
+    }
+
+    private void mapToEntity(SessionCreateRequest request, SessionEntity entity) {
+        entity.setTitle(request.title());
+        entity.setSpeaker(request.speaker());
+        entity.setStartTime(request.startTime());
+        entity.setEndTime(request.endTime());
+        entity.setRoom(request.room());
+        entity.setTrack(request.track());
+    }
+
+    private void mapToEntity(SessionUpdateRequest request, SessionEntity entity) {
+        entity.setTitle(request.title());
+        entity.setSpeaker(request.speaker());
+        entity.setStartTime(request.startTime());
+        entity.setEndTime(request.endTime());
+        entity.setRoom(request.room());
+        entity.setTrack(request.track());
+    }
+
+    private SessionResponse mapToResponse(SessionEntity entity) {
+        return new SessionResponse(
+                entity.getId(),
+                entity.getTitle(),
+                entity.getSpeaker(),
+                entity.getStartTime(),
+                entity.getEndTime(),
+                entity.getRoom(),
+                entity.getTrack()
+        );
+    }
+
+    private void validateTimes(LocalDateTime start, LocalDateTime end) {
+        if (end.isBefore(start)) {
+            throw new IllegalArgumentException("End time must be after start time");
+        }
     }
 }
