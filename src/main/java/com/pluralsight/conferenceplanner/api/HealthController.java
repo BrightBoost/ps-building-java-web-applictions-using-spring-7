@@ -1,4 +1,4 @@
-package com.pluralsight.conferenceplanner.web;
+package com.pluralsight.conferenceplanner.api;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
