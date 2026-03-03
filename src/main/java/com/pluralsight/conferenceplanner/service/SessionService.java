@@ -5,13 +5,13 @@ import com.pluralsight.conferenceplanner.api.SessionResponse;
 import com.pluralsight.conferenceplanner.api.SessionUpdateRequest;
 import com.pluralsight.conferenceplanner.data.SessionEntity;
 import com.pluralsight.conferenceplanner.data.SessionRepository;
-import org.apache.coyote.BadRequestException;
+import com.pluralsight.conferenceplanner.error.BadRequestException;
+import com.pluralsight.conferenceplanner.error.NotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class SessionService {
@@ -45,7 +45,7 @@ public class SessionService {
         return sessionRepository
                 .findById(id)
                 .map(this::mapToResponse)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+                .orElseThrow(() -> new NotFoundException("Session not found"));
     }
 
     public SessionResponse addSession(SessionCreateRequest request) {
@@ -59,7 +59,7 @@ public class SessionService {
     public SessionResponse updateSession(Long id, SessionUpdateRequest request) {
         validateTimes(request.startTime(), request.endTime());
         SessionEntity entity = sessionRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + id));
+                .orElseThrow(() -> new NotFoundException("Session not found with id: " + id));
         mapToEntity(request, entity);
         SessionEntity saved = sessionRepository.save(entity);
         return mapToResponse(saved);
@@ -67,7 +67,7 @@ public class SessionService {
 
     public void deleteSession(Long id) {
         if (!sessionRepository.existsById(id)) {
-            throw new IllegalArgumentException("Session not found with id: " + id);
+            throw new NotFoundException("Session not found with id: " + id);
         }
         sessionRepository.deleteById(id);
     }
@@ -104,7 +104,7 @@ public class SessionService {
 
     private void validateTimes(LocalDateTime start, LocalDateTime end) {
         if (end.isBefore(start)) {
-            throw new IllegalArgumentException("End time must be after start time");
+            throw new BadRequestException("End time must be after start time");
         }
     }
 }
