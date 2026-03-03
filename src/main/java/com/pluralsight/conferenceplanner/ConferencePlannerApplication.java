@@ -8,10 +8,7 @@ import org.springframework.context.ApplicationContext;
 public class ConferencePlannerApplication {
 
 	public static void main(String[] args) {
-		ApplicationContext ac = SpringApplication.run(ConferencePlannerApplication.class, args);
-		for(String beanName : ac.getBeanDefinitionNames()) {
-			System.out.println(beanName);
-		}
+		SpringApplication.run(ConferencePlannerApplication.class, args);
 	}
 
 }

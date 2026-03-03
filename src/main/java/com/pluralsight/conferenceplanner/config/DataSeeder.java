@@ -12,9 +12,9 @@ import java.time.LocalDateTime;
 public class DataSeeder {
 
     @Bean
-    public CommandLineRunner initData(SessionRepository repository) {
+    public CommandLineRunner initData(SessionRepository repository, AppProperties appProperties) {
         return args -> {
-            if (repository.count() == 0) {
+            if (appProperties.isSeeding() && repository.count() == 0) {
                 System.out.println("Seeding initial data...");
                 
                 SessionEntity session1 = new SessionEntity();
